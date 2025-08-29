@@ -1,0 +1,59 @@
+version: "3.9"
+services:
+  express:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mysql
+      - ollama
+    environment:
+      - DB_HOST=mysql
+      - DB_USER=root
+      - DB_PASSWORD=rootpass
+      - DB_NAME=chatdb
+      - DB_PORT=3306
+
+  mysql:
+    image: mysql:8
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: chatdb
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: always
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./ollama:/root/.ollama
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    restart: always
+    command: http express:3000
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    ports:
+      - "4040:4040"
+    depends_on:
+      - express
+
+  ngrok-helper:
+    image: alpine:3.18
+    container_name: chat-helper
+    depends_on:
+      - ngrok
+    entrypoint: >
+      sh -c "apk add --no-cache curl jq >/dev/null &&
+      sleep 8 &&
+      curl -s http://ngrok:4040/api/tunnels | grep -o 'https://[0-9a-zA-Z.-]*ngrok-free.app' &&
+      tail -f /dev/null"
+
+

@@ -1,0 +1,9 @@
+extends layout
+
+block content
+  h2 AI Chat
+  #chat
+  #input-box
+    input#input(type="text" placeholder="輸入訊息…")
+    button(onclick="send()") 送出
+  script(src="/javascripts/chat.js")
